@@ -89,7 +89,7 @@
           {
             "type": "command",
             "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/thread-card.sh\" && \"$H/.claude-config/hooks/thread-card.sh\" 2>/dev/null || true",
-            "timeout": 15
+            "timeout": 30
           },
           {
             "type": "command",
