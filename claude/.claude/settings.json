@@ -88,6 +88,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/thread-card.sh\" && \"$H/.claude-config/hooks/thread-card.sh\" 2>/dev/null || true",
+            "timeout": 15
+          },
+          {
+            "type": "command",
             "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/post-compact-resume.sh\" && \"$H/.claude-config/hooks/post-compact-resume.sh\" 2>/dev/null || true"
           },
           {
