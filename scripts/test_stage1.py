@@ -479,6 +479,22 @@ class Stage1Tests(unittest.TestCase):
         for guard in ("secrets-guard.sh", "git-guard.sh", "review-gate-guard.sh"):
             self.assertTrue(any(e == "PreToolUse" for e, _, _ in self.registrations(guard)), guard)
 
+    def test_browser_guard_is_registered_once_for_the_preview_tools_and_fails_open(self):
+        # Alex, 2026-12-09: sign-in and portal work goes to the Chrome agent browser, and a written rule
+        # failed six times, so hooks/browser-guard.sh blocks T3's built-in preview tools for it. It is a
+        # default, not a security boundary: no onFailure (a broken guard must never stop a preview call),
+        # and a timeout that covers its 1 s socket probe plus its 3 s view probe. The matcher must name
+        # both tools it reads; one entry only, or the hook runs twice per call.
+        found = self.registrations("browser-guard.sh")
+        self.assertEqual({(e, m) for e, m, _ in found},
+                         {("PreToolUse", "mcp__t3-code__preview_open|mcp__t3-code__preview_navigate")})
+        self.assertEqual(len(found), 1)
+        hook = found[0][2]
+        self.assertNotIn("onFailure", hook)
+        self.assertGreaterEqual(hook["timeout"], 10)
+        self.assertLessEqual(hook["timeout"], 30)
+        self.assertTrue(hook["command"].startswith('H="$HOME/COWORK"; [ -d "$H" ] || H="$HOME/OPS"; '), hook["command"])
+
     def test_poppler_is_installed_on_every_package_family(self):
         # Claude Code's Read tool renders a PDF through pdftoppm, and agents call
         # pdftotext: poppler is a base package, not something each box adds by hand.

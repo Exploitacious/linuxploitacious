@@ -195,6 +195,16 @@
         ]
       },
       {
+        "matcher": "mcp__t3-code__preview_open|mcp__t3-code__preview_navigate",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; [ ! -x \"$H/.claude-config/hooks/browser-guard.sh\" ] || \"$H/.claude-config/hooks/browser-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Agent|Task|Skill",
         "hooks": [
           {
