@@ -452,6 +452,7 @@ prompt hooks answer with JSON on stdout.
 | `report-lint.sh` | Stop |
 | `model-fallback-watch.sh` | Stop. Flags a session or lane that a refusal moved to another model (the fallback reroute), once per event, and logs it to `~/.local/state/cowork/model-fallbacks.tsv` |
 | `askuser-cancel.sh` | UserPromptSubmit and Stop. Not a tool event: a rejected `AskUserQuestion` never runs, so Claude Code fires no PostToolUse or PostToolUseFailure for it. The message that cancelled the question arrives as a prompt, and Stop is the backstop |
+| `unarmed-pause-stop.sh` | Stop. Holds a main T3 thread's turn once when its reply announces a compaction pause and no rest stop was armed in the turn (the agent says it is pausing but never ran `rest-stop arm`, so nothing compacts). No `2>/dev/null` redirect: its one stderr line says the check could not run, and it also logs to `~/.local/state/cowork/unarmed-pause-stop.log`. Fails open |
 | `memory-hint.sh` | UserPromptSubmit |
 | `time-checkpoint.sh` | PostToolUse, matcher `mcp__umbrella-autotask__autotask__ticket_manage` (nudges to log time before a ticket is closed) |
 

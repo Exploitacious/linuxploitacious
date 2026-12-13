@@ -465,6 +465,33 @@ class Stage1Tests(unittest.TestCase):
                     result = self.shell(command, PATH=str(self.home))
                     self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
+    def test_unarmed_pause_stop_is_on_stop_and_keeps_its_stderr_line(self):
+        # Not in LANE_HOOKS: the guarded pattern those tests pin ends in 2>/dev/null, and this hook's
+        # one stderr line ("unarmed-pause-stop: ...; failing open, no decision") is the signal that the
+        # check did not run, so its registration leaves stderr alone (as approval-link-stop's does).
+        found = self.registrations("unarmed-pause-stop.sh")
+        self.assertEqual([(event, matcher) for event, matcher, _ in found], [("Stop", ".*")])
+        hook = found[0][2]
+        command = hook["command"]
+        prefix = 'H="$HOME/COWORK"; [ -d "$H" ] || H="$HOME/OPS"; test -x "$H/.claude-config/hooks/'
+        self.assertTrue(command.startswith(prefix + "unarmed-pause-stop.sh"), command)
+        self.assertTrue(command.endswith("|| true"), command)
+        self.assertNotIn("2>/dev/null", command)
+        self.assertLessEqual(hook.get("timeout", 600), 10, command)
+        self.assertNotIn("onFailure", hook)
+        for harness in ("COWORK", "OPS"):
+            target = self.home / harness / ".claude-config/hooks/unarmed-pause-stop.sh"
+            self.executable(target, "cat; echo oops >&2; exit 2")
+            result = self.shell(command)
+            # Fail open through the guard: the exit code becomes 0, stdin reaches the hook, stderr is kept.
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "{}")
+            self.assertIn("oops", result.stderr)
+            shutil.rmtree(self.home / harness)
+        # A box that lacks the hook files skips the entry (merge order does not matter).
+        result = self.shell(command, PATH=str(self.home))
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
     def test_prompt_time_lane_hooks_have_the_skill_hint_timeout(self):
         skill_hint = next(h for _, _, h in self.registrations("skill-hint.sh"))
         for _, _, hook in self.registrations("memory-hint.sh"):
