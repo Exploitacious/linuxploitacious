@@ -398,6 +398,7 @@ class Stage1Tests(unittest.TestCase):
         "model-fallback-watch.sh": {("Stop", ".*")},
         "askuser-cancel.sh": {("UserPromptSubmit", ".*"), ("Stop", ".*")},
         "memory-hint.sh": {("UserPromptSubmit", ".*")},
+        "rest-stop-notice.sh": {("UserPromptSubmit", ".*")},
         "time-checkpoint.sh": {("PostToolUse", TICKET_MANAGE)},
     }
 
