@@ -885,6 +885,12 @@ class Stage1Tests(unittest.TestCase):
         # t3cowork. Every Claude session and its Bash commands inherit this env.
         self.assertEqual(SETTINGS["env"]["PYTHONDONTWRITEBYTECODE"], "1")
 
+    def test_skill_hint_is_disabled_by_default(self):
+        # Disabled 2026-12-13: with a 13-skill catalog, every description is already in
+        # front of the model; keeping the env switch off skips the per-prompt API call
+        # while leaving the hook registration reversible until deletion is decided.
+        self.assertEqual(SETTINGS["env"]["SKILL_HINT"], "0")
+
     def test_claude_md_is_a_public_core_pointer(self):
         # ~/.claude/CLAUDE.md is symlinked from this public repo on every host.
         # It carries one @import of the harness core plus generic defaults;

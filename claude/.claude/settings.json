@@ -10,7 +10,8 @@
     "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "10",
     "CLAUDE_CODE_SHELL": "/bin/bash",
     "CLAUDE_CODE_DISABLE_ORG_MEMORY": "1",
-    "PYTHONDONTWRITEBYTECODE": "1"
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "SKILL_HINT": "0"
   },
   "attribution": {
     "commit": "",
