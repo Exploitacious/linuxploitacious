@@ -287,7 +287,9 @@ class Stage1Tests(unittest.TestCase):
         # Compare against the surviving hook contract, not a second read of
         # the same JSON. Losing another hook must fail this retirement check.
         expected = {
-            "startup|clear": ["session-briefing.sh", "post-compact-resume.sh",
+            # thread-linear.sh acts at startup only for a thread T3 moved to the other box
+            # (id thread:import:...), whose Linear checklist it re-links; silent otherwise.
+            "startup|clear": ["session-briefing.sh", "thread-linear.sh", "post-compact-resume.sh",
                               "handoff-check.sh", "vault-inbox-check.sh",
                               "memory-index.sh", "memory-digest.sh",
                               "foreman-context.sh", "lane-rules.sh",

@@ -46,6 +46,11 @@
           },
           {
             "type": "command",
+            "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/thread-linear.sh\" && \"$H/.claude-config/hooks/thread-linear.sh\" 2>/dev/null || true",
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/post-compact-resume.sh\" && \"$H/.claude-config/hooks/post-compact-resume.sh\" 2>/dev/null || true"
           },
           {
