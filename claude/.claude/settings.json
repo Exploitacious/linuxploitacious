@@ -3,10 +3,10 @@
   "cleanupPeriodDays": 30,
   "env": {
     "DISABLE_AUTO_COMPACT": "0",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5[1m]",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5[1m]",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-6[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-6[1m]",
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
-    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5[1m]",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-6[1m]",
     "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "10",
     "CLAUDE_CODE_SHELL": "/bin/bash",
     "CLAUDE_CODE_DISABLE_ORG_MEMORY": "1",
@@ -25,7 +25,7 @@
     ],
     "defaultMode": "bypassPermissions"
   },
-  "model": "claude-opus-5-5[1m]",
+  "model": "claude-opus-5-6[1m]",
   "disableClaudeAiConnectors": true,
   "skillOverrides": {
     "umbrella-inventory-lifecycle": "name-only",
@@ -364,6 +364,12 @@
   "enabledPlugins": {},
   "spinnerTipsEnabled": false,
   "modelSettings": {
+    "claude-opus-5-6": {
+      "effortLevel": "high"
+    },
+    "claude-sonnet-5-6": {
+      "effortLevel": "high"
+    },
     "claude-opus-5-5": {
       "effortLevel": "high"
     },

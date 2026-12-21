@@ -49,10 +49,10 @@ def section(path, start, end):
 # SKILLS/ops-port) updates this block in the same pass;
 # test_ops_model_rules_match_the_real_verify_ops compares the two whenever
 # OPS_DIR names an OPS checkout.
-OPS_FOREMAN_PIN = "claude-opus-5-5[1m]"
+OPS_FOREMAN_PIN = "claude-opus-5-6[1m]"
 OPS_HAIKU_OK = "claude-haiku-5-5"
 OPS_RETIRED = ("claude-sonnet-5", "claude-opus-4-8")
-# An id ends at its last digit: claude-sonnet-5 is a prefix of claude-sonnet-5-5.
+# An id ends at its last digit: claude-sonnet-5 is a prefix of claude-sonnet-5-6.
 OPS_ID_END = r"(\[|[^A-Za-z0-9-]|$)"
 OPS_OPUS5 = re.compile(r"claude-opus-5" + OPS_ID_END, re.M)
 OPS_TOKEN = re.compile(r"[a-z0-9][a-z0-9._:@/-]*(\[[^\]]*\])?", re.I)
@@ -916,14 +916,14 @@ class Stage1Tests(unittest.TestCase):
             self.assertNotIn(retired, text)
 
     def test_settings_model_pin_and_env_pins(self):
-        # Opus 5.5 is the default foreman (ruling 2026-09-22). The haiku alias
+        # Opus 5.6 is the default foreman (Alex, 2026-12-21; Opus 5.5 before it). The haiku alias
         # points at Haiku 5.5, the only Haiku allowed (ruling 2026-10-14); the
         # key never comes out, because Claude Code older than 2.1.293 and the
         # third-party clouds resolve the bare alias to Haiku 4.5.
-        self.assertEqual(SETTINGS["model"], "claude-opus-5-5[1m]")
+        self.assertEqual(SETTINGS["model"], "claude-opus-5-6[1m]")
         env = SETTINGS["env"]
-        self.assertEqual(env["ANTHROPIC_DEFAULT_OPUS_MODEL"], "claude-opus-5-5[1m]")
-        self.assertEqual(env["ANTHROPIC_DEFAULT_SONNET_MODEL"], "claude-sonnet-5-5[1m]")
+        self.assertEqual(env["ANTHROPIC_DEFAULT_OPUS_MODEL"], "claude-opus-5-6[1m]")
+        self.assertEqual(env["ANTHROPIC_DEFAULT_SONNET_MODEL"], "claude-sonnet-5-6[1m]")
         self.assertEqual(env["ANTHROPIC_DEFAULT_HAIKU_MODEL"], "claude-haiku-5-5")
 
     def test_settings_pass_the_ops_model_checks(self):
@@ -1056,7 +1056,7 @@ class Stage1Tests(unittest.TestCase):
             "Haiku window as a float": lambda s: s["modelSettings"]["claude-haiku-5-5"].update(autoCompactWindow=100000.0),
             "Haiku key misspelled": lambda s: s.update(modelSettings={"claude-haiku-5.5": {"autoCompactWindow": 100000}}),
             "top-level window": lambda s: s.update(autoCompactWindow=1000000),
-            "Sonnet window added": lambda s: s["modelSettings"].update({"claude-sonnet-5-5": {"autoCompactWindow": 500000}}),
+            "Sonnet window added": lambda s: s["modelSettings"].update({"claude-sonnet-5-6": {"autoCompactWindow": 500000}}),
         }
         for name, mutate in mutations.items():
             with self.subTest(name):
@@ -1067,8 +1067,8 @@ class Stage1Tests(unittest.TestCase):
 
     def assert_effort_policy(self, settings):
         # Each Claude model carries its own saved effort level (ruling
-        # 2026-11-16, replacing the 2026-11-10 xhigh/high levels): Opus 5.5,
-        # Sonnet 5.5 and Haiku 5.5 high, Fable 5.2 and Mythos 5.2 medium, and
+        # 2026-11-16, replacing the 2026-11-10 xhigh/high levels): Opus 5.6,
+        # Sonnet 5.6 and Haiku 5.5 high, Fable 5.2 and Mythos 5.2 medium, and
         # never max on any model. The foreman raises a thread or lane above its
         # default when the work needs it; the saved level is only the default.
         # The backend sets
@@ -1083,7 +1083,12 @@ class Stage1Tests(unittest.TestCase):
         # would quietly cut the reasoning effort of every session and lane.
         # Any key naming an effort level is collected wherever it sits, so a
         # stray maxEffortLevel or a level under the wrong parent also fails.
-        expected = {"claude-opus-5-5": "high", "claude-sonnet-5-5": "high",
+        # Opus 5.5 and Sonnet 5.5 keep their entries: a saved level does not
+        # carry over between generations (Claude Code 2.1.354 release notes),
+        # and threads opened before 2026-12-21 and the safety-refusal fallback
+        # still run on them.
+        expected = {"claude-opus-5-6": "high", "claude-sonnet-5-6": "high",
+                    "claude-opus-5-5": "high", "claude-sonnet-5-5": "high",
                     "claude-haiku-5-5": "high", "claude-fable-5-2": "medium",
                     "claude-mythos-5-2": "medium"}
         valid = {"low", "medium", "high", "xhigh"}
@@ -1160,8 +1165,8 @@ class Stage1Tests(unittest.TestCase):
             "top-level effortLevel": lambda s: s.update(effortLevel="xhigh"),
             "top-level effortLevel max": lambda s: s.update(effortLevel="max"),
             "modelSettings removed": lambda s: s.pop("modelSettings"),
-            "Opus entry missing": lambda s: s["modelSettings"].pop("claude-opus-5-5"),
-            "Sonnet entry missing": lambda s: s["modelSettings"].pop("claude-sonnet-5-5"),
+            "Opus entry missing": lambda s: s["modelSettings"].pop("claude-opus-5-6"),
+            "Sonnet entry missing": lambda s: s["modelSettings"].pop("claude-sonnet-5-6"),
             "Haiku level missing": lambda s: s["modelSettings"]["claude-haiku-5-5"].pop("effortLevel"),
             "Fable entry missing": lambda s: s["modelSettings"].pop("claude-fable-5-2"),
             "Mythos entry missing": lambda s: s["modelSettings"].pop("claude-mythos-5-2"),
@@ -1169,21 +1174,21 @@ class Stage1Tests(unittest.TestCase):
             "Fable back at high": lambda s: s["modelSettings"]["claude-fable-5-2"].update(effortLevel="high"),
             "Mythos at xhigh": lambda s: s["modelSettings"]["claude-mythos-5-2"].update(effortLevel="xhigh"),
             "Mythos back at high": lambda s: s["modelSettings"]["claude-mythos-5-2"].update(effortLevel="high"),
-            "Opus back at xhigh": lambda s: s["modelSettings"]["claude-opus-5-5"].update(effortLevel="xhigh"),
-            "Sonnet back at xhigh": lambda s: s["modelSettings"]["claude-sonnet-5-5"].update(effortLevel="xhigh"),
+            "Opus back at xhigh": lambda s: s["modelSettings"]["claude-opus-5-6"].update(effortLevel="xhigh"),
+            "Sonnet back at xhigh": lambda s: s["modelSettings"]["claude-sonnet-5-6"].update(effortLevel="xhigh"),
             "Haiku back at xhigh": lambda s: s["modelSettings"]["claude-haiku-5-5"].update(effortLevel="xhigh"),
             "Haiku at medium": lambda s: s["modelSettings"]["claude-haiku-5-5"].update(effortLevel="medium"),
-            "Opus at max": lambda s: s["modelSettings"]["claude-opus-5-5"].update(effortLevel="max"),
+            "Opus at max": lambda s: s["modelSettings"]["claude-opus-5-6"].update(effortLevel="max"),
             "Fable at max": lambda s: s["modelSettings"]["claude-fable-5-2"].update(effortLevel="max"),
-            "level misspelled": lambda s: s["modelSettings"]["claude-sonnet-5-5"].update(effortLevel="xhgih"),
-            "level in capitals": lambda s: s["modelSettings"]["claude-sonnet-5-5"].update(effortLevel="XHIGH"),
-            "level as a number": lambda s: s["modelSettings"]["claude-sonnet-5-5"].update(effortLevel=4),
-            "level empty": lambda s: s["modelSettings"]["claude-sonnet-5-5"].update(effortLevel=""),
-            "model key misspelled": lambda s: s["modelSettings"].update({"claude-opus-5.5": s["modelSettings"].pop("claude-opus-5-5")}),
-            "key with a [1m] suffix": lambda s: s["modelSettings"].update({"claude-opus-5-5[1m]": s["modelSettings"].pop("claude-opus-5-5")}),
-            "maxEffortLevel added": lambda s: s["modelSettings"]["claude-opus-5-5"].update(maxEffortLevel="max"),
+            "level misspelled": lambda s: s["modelSettings"]["claude-sonnet-5-6"].update(effortLevel="xhgih"),
+            "level in capitals": lambda s: s["modelSettings"]["claude-sonnet-5-6"].update(effortLevel="XHIGH"),
+            "level as a number": lambda s: s["modelSettings"]["claude-sonnet-5-6"].update(effortLevel=4),
+            "level empty": lambda s: s["modelSettings"]["claude-sonnet-5-6"].update(effortLevel=""),
+            "model key misspelled": lambda s: s["modelSettings"].update({"claude-opus-5.6": s["modelSettings"].pop("claude-opus-5-6")}),
+            "key with a [1m] suffix": lambda s: s["modelSettings"].update({"claude-opus-5-6[1m]": s["modelSettings"].pop("claude-opus-5-6")}),
+            "maxEffortLevel added": lambda s: s["modelSettings"]["claude-opus-5-6"].update(maxEffortLevel="max"),
             "level under an unexpected model": lambda s: model("claude-opus-4-8")(s).update(effortLevel="high"),
-            "level key misspelled": lambda s: s["modelSettings"]["claude-opus-5-5"].update({"effortlevel": s["modelSettings"]["claude-opus-5-5"].pop("effortLevel")}),
+            "level key misspelled": lambda s: s["modelSettings"]["claude-opus-5-6"].update({"effortlevel": s["modelSettings"]["claude-opus-5-6"].pop("effortLevel")}),
         }
         for name, mutate in mutations.items():
             with self.subTest(name):
@@ -1384,7 +1389,7 @@ sudo() { printf '%s\n' "$*" >> "$HOME/sudo-calls"; return 0; }
                 result = subprocess.run(
                     ["bash", str(ROOT / "claude/.claude/statusline.sh")],
                     env=base | {"CLAUDE_CONFIG_DIR": str(config)} | env, text=True,
-                    input=json.dumps({"model": {"display_name": "Opus 5.5"}}),
+                    input=json.dumps({"model": {"display_name": "Opus 5.6"}}),
                     capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 color = green if state == "on" else yellow
@@ -1411,7 +1416,7 @@ sudo() { printf '%s\n' "$*" >> "$HOME/sudo-calls"; return 0; }
             ("input level, model with no saved entry", SETTINGS,
              {"id": "claude-unknown-1"}, {"level": "medium"}, cyan_dot % "medium", ()),
             ("saved level, Opus with a [1m] suffix", SETTINGS,
-             {"id": "claude-opus-5-5[1m]"}, None, dim_dot % "high", ("\033[38;5;117mhigh",)),
+             {"id": "claude-opus-5-6[1m]"}, None, dim_dot % "high", ("\033[38;5;117mhigh",)),
             ("saved level, Fable", SETTINGS,
              {"id": "claude-fable-5-2"}, None, dim_dot % "medium", ()),
             ("saved level, Haiku beside its window", SETTINGS,
