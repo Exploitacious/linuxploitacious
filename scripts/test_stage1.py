@@ -1067,8 +1067,9 @@ class Stage1Tests(unittest.TestCase):
 
     def assert_effort_policy(self, settings):
         # Each Claude model carries its own saved effort level (ruling
-        # 2026-11-16, replacing the 2026-11-10 xhigh/high levels): Opus 5.6,
-        # Sonnet 5.6 and Haiku 5.5 high, Fable 5.2 and Mythos 5.2 medium, and
+        # 2026-11-16; Opus 5.6 and Sonnet 5.6 at xhigh since 2026-12-21, the
+        # owner's preference for his own machines): Haiku 5.5 high, Fable 5.2
+        # and Mythos 5.2 medium, and
         # never max on any model. The foreman raises a thread or lane above its
         # default when the work needs it; the saved level is only the default.
         # The backend sets
@@ -1087,7 +1088,7 @@ class Stage1Tests(unittest.TestCase):
         # carry over between generations (Claude Code 2.1.354 release notes),
         # and threads opened before 2026-12-21 and the safety-refusal fallback
         # still run on them.
-        expected = {"claude-opus-5-6": "high", "claude-sonnet-5-6": "high",
+        expected = {"claude-opus-5-6": "xhigh", "claude-sonnet-5-6": "xhigh",
                     "claude-opus-5-5": "high", "claude-sonnet-5-5": "high",
                     "claude-haiku-5-5": "high", "claude-fable-5-2": "medium",
                     "claude-mythos-5-2": "medium"}
@@ -1174,8 +1175,8 @@ class Stage1Tests(unittest.TestCase):
             "Fable back at high": lambda s: s["modelSettings"]["claude-fable-5-2"].update(effortLevel="high"),
             "Mythos at xhigh": lambda s: s["modelSettings"]["claude-mythos-5-2"].update(effortLevel="xhigh"),
             "Mythos back at high": lambda s: s["modelSettings"]["claude-mythos-5-2"].update(effortLevel="high"),
-            "Opus back at xhigh": lambda s: s["modelSettings"]["claude-opus-5-6"].update(effortLevel="xhigh"),
-            "Sonnet back at xhigh": lambda s: s["modelSettings"]["claude-sonnet-5-6"].update(effortLevel="xhigh"),
+            "Opus back at high": lambda s: s["modelSettings"]["claude-opus-5-6"].update(effortLevel="high"),
+            "Sonnet back at high": lambda s: s["modelSettings"]["claude-sonnet-5-6"].update(effortLevel="high"),
             "Haiku back at xhigh": lambda s: s["modelSettings"]["claude-haiku-5-5"].update(effortLevel="xhigh"),
             "Haiku at medium": lambda s: s["modelSettings"]["claude-haiku-5-5"].update(effortLevel="medium"),
             "Opus at max": lambda s: s["modelSettings"]["claude-opus-5-6"].update(effortLevel="max"),
@@ -1416,7 +1417,7 @@ sudo() { printf '%s\n' "$*" >> "$HOME/sudo-calls"; return 0; }
             ("input level, model with no saved entry", SETTINGS,
              {"id": "claude-unknown-1"}, {"level": "medium"}, cyan_dot % "medium", ()),
             ("saved level, Opus with a [1m] suffix", SETTINGS,
-             {"id": "claude-opus-5-6[1m]"}, None, dim_dot % "high", ("\033[38;5;117mhigh",)),
+             {"id": "claude-opus-5-6[1m]"}, None, dim_dot % "xhigh", ("\033[38;5;117mxhigh",)),
             ("saved level, Fable", SETTINGS,
              {"id": "claude-fable-5-2"}, None, dim_dot % "medium", ()),
             ("saved level, Haiku beside its window", SETTINGS,
