@@ -996,14 +996,19 @@ class Stage1Tests(unittest.TestCase):
     def assert_compaction_policy(self, settings):
         # Auto-compaction is on harness-wide and Haiku 5.5 compacts inside a
         # 100K window (ruling 2026-10-14): Haiku 5.5 bills every rate at 5x
-        # once a request's prompt passes 100K tokens. Opus and Sonnet keep
-        # their 1M default (compaction near 967K, a backstop under manual
-        # compaction at natural breaks). Claude Code 2.1.299 reads two
+        # once a request's prompt passes 100K tokens. Every other model names
+        # 1M (compaction near 967K, a backstop under manual compaction at
+        # natural breaks). It is written out because Claude Code 2.1.334 cut
+        # the default for the 1M models to 400K: with no window saved, a thread
+        # compacts mid-turn near 367K, before the harness's 65% note at 650K
+        # can start a rest stop with a baton (measured 2026-12-22, 93 times in
+        # 16 hours). A new model id needs its own entry: a saved window does
+        # not carry over between generations. Claude Code 2.1.299 reads two
         # process-wide switches, the env DISABLE_AUTO_COMPACT (DISABLE_COMPACT
         # stops every compaction) and autoCompactEnabled; either one closed
         # turns the per-model window into a no-op. CLAUDE_CODE_AUTO_COMPACT_WINDOW
-        # outranks every per-model window, and a top-level autoCompactWindow or
-        # another model's entry would move Opus or Sonnet off their 1M window.
+        # outranks every per-model window, and a top-level autoCompactWindow
+        # in a higher file replaces the per-model ones of lower files.
         # The value is pinned exactly because Claude Code drops a bad per-model
         # value silently (its 2.1.299 schema catches it) and `claude doctor`
         # does not flag one, while it does flag a non-boolean autoCompactEnabled.
@@ -1028,15 +1033,22 @@ class Stage1Tests(unittest.TestCase):
         windows = {model: entry["autoCompactWindow"]
                    for model, entry in settings.get("modelSettings", {}).items()
                    if "autoCompactWindow" in entry}
-        self.assertEqual(windows, {"claude-haiku-5-5": 100000})
-        self.assertIs(type(windows["claude-haiku-5-5"]), int)
+        # Every model the settings name has a window: 1M, and 100K for Haiku.
+        self.assertIn("claude-haiku-5-5", windows)
+        self.assertEqual(windows, {model: 100000 if "haiku" in model else 1000000
+                                   for model in settings["modelSettings"]})
+        for model, window in windows.items():
+            self.assertIs(type(window), int, model)
 
-    def test_auto_compaction_on_with_a_100k_haiku_window(self):
+    def test_auto_compaction_on_with_1m_windows_and_100k_for_haiku(self):
         self.assert_compaction_policy(SETTINGS)
+        self.assertLessEqual({"claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-mythos-5-2"},
+                             set(SETTINGS["modelSettings"]))
 
     def test_auto_compaction_policy_rejects_each_drift(self):
-        # Every drift that would leave Haiku 5.5 running past 100K, or move the
-        # Opus and Sonnet window, must fail the policy check above.
+        # Every drift that would leave Haiku 5.5 running past 100K, or put a
+        # 1M model back on Claude Code's 400K default, must fail the policy
+        # check above.
         def drop(key):
             return lambda s: s.pop(key)
         mutations = {
@@ -1056,7 +1068,11 @@ class Stage1Tests(unittest.TestCase):
             "Haiku window as a float": lambda s: s["modelSettings"]["claude-haiku-5-5"].update(autoCompactWindow=100000.0),
             "Haiku key misspelled": lambda s: s.update(modelSettings={"claude-haiku-5.5": {"autoCompactWindow": 100000}}),
             "top-level window": lambda s: s.update(autoCompactWindow=1000000),
-            "Sonnet window added": lambda s: s["modelSettings"].update({"claude-sonnet-5-6": {"autoCompactWindow": 500000}}),
+            "Sonnet window lowered": lambda s: s["modelSettings"]["claude-sonnet-5-6"].update(autoCompactWindow=500000),
+            "Opus window removed": lambda s: s["modelSettings"]["claude-opus-5-6"].pop("autoCompactWindow"),
+            "Opus window back on auto": lambda s: s["modelSettings"]["claude-opus-5-6"].update(autoCompactWindow="auto"),
+            "Fable window as a string": lambda s: s["modelSettings"]["claude-fable-5-2"].update(autoCompactWindow="1M"),
+            "a new model with no window": lambda s: s["modelSettings"].update({"claude-opus-5-7": {"effortLevel": "high"}}),
         }
         for name, mutate in mutations.items():
             with self.subTest(name):
