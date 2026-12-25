@@ -452,7 +452,7 @@ class Stage1Tests(unittest.TestCase):
                     self.assertTrue(command.startswith(prefix + script), command)
                     self.assertTrue(command.endswith("2>/dev/null || true"), command)
                     # Every one gets a short timeout: a slow or hung hook must not hold a
-                    # session (prompt-time hooks are held to the same 5 s as skill-hint).
+                    # session (prompt-time hooks are held to 5 s).
                     self.assertLessEqual(hook.get("timeout", 600), 10, command)
                     self.assertNotIn("onFailure", hook)
                     # Stop and the prompt hooks speak through stdout JSON: the guard's
@@ -494,15 +494,12 @@ class Stage1Tests(unittest.TestCase):
         result = self.shell(command, PATH=str(self.home))
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
-    def test_prompt_time_lane_hooks_have_the_skill_hint_timeout(self):
-        skill_hint = next(h for _, _, h in self.registrations("skill-hint.sh"))
+    def test_prompt_time_lane_hooks_have_a_short_timeout(self):
         for _, _, hook in self.registrations("memory-hint.sh"):
-            self.assertLessEqual(hook["timeout"], skill_hint["timeout"])
+            self.assertLessEqual(hook["timeout"], 5)
 
-    def test_skill_hint_context_watch_and_guards_keep_their_registrations(self):
+    def test_context_watch_and_guards_keep_their_registrations(self):
         # The lane hooks were added beside these, not instead of them.
-        self.assertEqual({(e, m) for e, m, _ in self.registrations("skill-hint.sh")},
-                         {("UserPromptSubmit", ".*")})
         self.assertEqual({(e, m) for e, m, _ in self.registrations("context-watch.sh")},
                          {("PostToolUse", ".*"), ("Stop", ".*"), ("UserPromptSubmit", ".*")})
         for guard in ("secrets-guard.sh", "git-guard.sh", "review-gate-guard.sh"):
@@ -711,8 +708,14 @@ class Stage1Tests(unittest.TestCase):
                          "pyenv is not installed")
     def test_pyenv_tools_migration_appends_the_version_that_holds_a_dangling_tool(self):
         script = self.migration("keep the pyenv shims")
-        root = self.pyenv_root({"3.14.5": ["python"], "3.14.7": ["python", "ruff", "black"],
-                                "3.13.9": ["python", "pytest"]})
+        # pyenv falls back to a system command of the same name, and a distribution may ship
+        # any one of these: use three the machine running the test does not have.
+        absent = [t for t in ("ruff", "black", "pytest", "isort", "mypy", "ipython")
+                  if not shutil.which(t, path="/usr/bin:/bin")]
+        self.assertGreaterEqual(len(absent), 3, absent)
+        first, second, third = absent[:3]
+        root = self.pyenv_root({"3.14.5": ["python"], "3.14.7": ["python", first, second],
+                                "3.13.9": ["python", third]})
         env = self.pyenv_env(root)
         subprocess.run(["pyenv", "global", "3.14.5"], env=self.env | env, check=True)
         subprocess.run(["pyenv", "rehash"], env=self.env | env, check=True)
@@ -722,9 +725,9 @@ class Stage1Tests(unittest.TestCase):
                                   capture_output=True, timeout=60)
         result = run()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        # The default stays first; the versions that hold ruff/black and pytest follow it.
+        # The default stays first; the versions that hold the missing tools follow it.
         self.assertEqual(self.pyenv_global(env), ["3.14.5", "3.14.7", "3.13.9"])
-        for tool in ("ruff", "black", "pytest"):
+        for tool in (first, second, third):
             self.assertEqual(subprocess.run(["pyenv", "which", tool], env=self.env | env,
                                             capture_output=True).returncode, 0, tool)
         # Idempotent.
@@ -886,12 +889,6 @@ class Stage1Tests(unittest.TestCase):
         # Alex, 2026-10-28: lanes left 13.7 GB of __pycache__ across the project checkouts on
         # t3cowork. Every Claude session and its Bash commands inherit this env.
         self.assertEqual(SETTINGS["env"]["PYTHONDONTWRITEBYTECODE"], "1")
-
-    def test_skill_hint_is_disabled_by_default(self):
-        # Disabled 2026-12-13: with a 13-skill catalog, every description is already in
-        # front of the model; keeping the env switch off skips the per-prompt API call
-        # while leaving the hook registration reversible until deletion is decided.
-        self.assertEqual(SETTINGS["env"]["SKILL_HINT"], "0")
 
     def test_claude_md_is_a_public_core_pointer(self):
         # ~/.claude/CLAUDE.md is symlinked from this public repo on every host.
@@ -1137,39 +1134,6 @@ class Stage1Tests(unittest.TestCase):
         # Haiku keeps its 100K auto-compact window beside its level.
         self.assertEqual(SETTINGS["modelSettings"]["claude-haiku-5-5"],
                          {"autoCompactWindow": 100000, "effortLevel": "high"})
-
-    def assert_skill_overrides(self, settings):
-        # skillOverrides quiets skills in the listing without deleting them
-        # (2026-11-16 skill sweep: the listing sits at its cap, so a skill no
-        # session loads costs a live one its description). Claude Code 2.1.326
-        # drops the whole key without a word when any entry is not one of its
-        # four states, which would put every quieted skill back in the listing.
-        overrides = settings.get("skillOverrides")
-        self.assertIsInstance(overrides, dict)
-        self.assertTrue(overrides)
-        for name, state in overrides.items():
-            self.assertIsInstance(name, str)
-            self.assertRegex(name, r"^[a-z0-9][a-z0-9:-]*$", name)
-            self.assertIn(state, {"on", "name-only", "user-invocable-only", "off"}, name)
-
-    def test_skill_overrides_are_valid(self):
-        self.assert_skill_overrides(SETTINGS)
-
-    def test_skill_overrides_reject_each_drift(self):
-        for name, mutate in {
-            "key removed": lambda s: s.pop("skillOverrides"),
-            "not an object": lambda s: s.update(skillOverrides=["umbrella-kb-suggest"]),
-            "empty": lambda s: s.update(skillOverrides={}),
-            "state misspelled": lambda s: s["skillOverrides"].update({"umbrella-kb-suggest": "name_only"}),
-            "state in capitals": lambda s: s["skillOverrides"].update({"umbrella-kb-suggest": "OFF"}),
-            "state as a boolean": lambda s: s["skillOverrides"].update({"umbrella-kb-suggest": False}),
-            "name with a space": lambda s: s["skillOverrides"].update({"umbrella kb": "off"}),
-        }.items():
-            with self.subTest(name):
-                settings = json.loads(json.dumps(SETTINGS))
-                mutate(settings)
-                with self.assertRaises(AssertionError):
-                    self.assert_skill_overrides(settings)
 
     def test_effort_policy_rejects_each_drift(self):
         # Every way the settings can be wrong must fail the policy check above,

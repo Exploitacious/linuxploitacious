@@ -10,8 +10,7 @@
     "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "10",
     "CLAUDE_CODE_SHELL": "/bin/bash",
     "CLAUDE_CODE_DISABLE_ORG_MEMORY": "1",
-    "PYTHONDONTWRITEBYTECODE": "1",
-    "SKILL_HINT": "0"
+    "PYTHONDONTWRITEBYTECODE": "1"
   },
   "attribution": {
     "commit": "",
@@ -27,14 +26,6 @@
   },
   "model": "claude-opus-5-6[1m]",
   "disableClaudeAiConnectors": true,
-  "skillOverrides": {
-    "umbrella-inventory-lifecycle": "name-only",
-    "umbrella-itglue-vendor-assets": "name-only",
-    "umbrella-kb-suggest": "name-only",
-    "umbrella-monitoring-alert-triage": "name-only",
-    "umbrella-operator-run": "name-only",
-    "upstream-contrib-setup": "name-only"
-  },
   "hooks": {
     "SessionStart": [
       {
@@ -300,16 +291,6 @@
           {
             "type": "command",
             "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/context-watch.sh\" && \"$H/.claude-config/hooks/context-watch.sh\" readout 2>/dev/null || true"
-          }
-        ]
-      },
-      {
-        "matcher": ".*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/skill-hint.sh\" && \"$H/.claude-config/hooks/skill-hint.sh\" 2>/dev/null || true",
-            "timeout": 5
           }
         ]
       },
