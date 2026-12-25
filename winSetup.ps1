@@ -1021,11 +1021,12 @@ Host ssh.github.com
         if ($ghAuthenticated -and $needUpload -and (Test-Path "$sshKey.pub")) {
             $keyTitle = "$env:COMPUTERNAME-$(Get-Date -Format 'yyyyMMdd')"
             Write-Info "Uploading SSH key to GitHub as '$keyTitle'..."
-            gh ssh-key add "$sshKey.pub" -t $keyTitle 2>$null
+            $uploadOut = (gh ssh-key add "$sshKey.pub" -t $keyTitle 2>&1 | Out-String).Trim()
             if ($LASTEXITCODE -eq 0) {
-                Write-Success 'SSH key uploaded to GitHub.'
+                Write-Success 'SSH key is on GitHub.'
             } else {
-                Write-Warn 'SSH key may already exist on GitHub (OK).'
+                Write-Warn "SSH key NOT uploaded: $uploadOut"
+                Write-Warn "Run: gh auth refresh -h github.com -s admin:public_key; gh ssh-key add `"$sshKey.pub`""
             }
         }
     } else {

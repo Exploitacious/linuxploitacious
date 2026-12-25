@@ -1473,6 +1473,19 @@ EOF
     fi
   }
 
+  # A token from an earlier `gh auth login` may lack admin:public_key; that failure used
+  # to read as "may already exist (OK)" while no key was uploaded. A key already on this
+  # account is a success for gh; "already in use" means another account holds it.
+  upload_ssh_key() {
+    local err
+    if err="$(gh ssh-key add "$1" -t "$2" 2>&1)"; then
+      msg_success "SSH key is on GitHub"
+    else
+      msg_warn "SSH key NOT uploaded: ${err%%$'\n'*}"
+      msg_warn "Run: gh auth refresh -h github.com -s admin:public_key && gh ssh-key add $1"
+    fi
+  }
+
   setup_github_ssh() {
     msg_header "Setting up GitHub SSH Key"
     
@@ -1604,11 +1617,7 @@ EOF
       if $GH_AUTHENTICATED && $NEED_KEY_UPLOAD && [ -f "$SSH_KEY.pub" ]; then
         local KEY_TITLE="$(hostname)-$(date +%Y%m%d)"
         msg_info "Uploading SSH key to GitHub as '$KEY_TITLE'..."
-        if gh ssh-key add "$SSH_KEY.pub" -t "$KEY_TITLE" 2>/dev/null; then
-          msg_success "SSH key uploaded to GitHub"
-        else
-          msg_warn "SSH key may already exist on GitHub (OK)"
-        fi
+        upload_ssh_key "$SSH_KEY.pub" "$KEY_TITLE"
       fi
     fi
 

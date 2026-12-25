@@ -560,6 +560,20 @@ class Stage1Tests(unittest.TestCase):
         return subprocess.run(["pyenv", "global"], env=self.env | env, capture_output=True,
                               text=True).stdout.split()
 
+    def test_a_failed_ssh_key_upload_is_never_reported_as_ok(self):
+        function = "  upload_ssh_key() {" + section("shellSetup.sh", "  upload_ssh_key() {", "\n  }\n") + "\n  }\n"
+        say = 'msg_success() { echo "OK $1"; }; msg_warn() { echo "WARN $1"; }\n'
+        for gh, expected in (
+                ('echo "HTTP 404: Not Found (needs the admin:public_key scope)" >&2; exit 1', "WARN SSH key NOT uploaded: HTTP 404"),
+                ('echo "key is already in use" >&2; exit 1', "WARN SSH key NOT uploaded: key is already in use"),
+                ("exit 0", "OK SSH key is on GitHub")):
+            with self.subTest(gh=gh):
+                bin_dir = self.stub_bin(gh=gh)
+                result = self.shell(say + function + "upload_ssh_key /k.pub title\n", PATH=f"{bin_dir}:/usr/bin:/bin")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(result.stdout.startswith(expected), result.stdout)
+                self.assertEqual("gh auth refresh" in result.stdout, expected.startswith("WARN"))
+
     @unittest.skipUnless(shutil.which("pyenv") or (Path.home() / ".pyenv/bin/pyenv").exists(),
                          "pyenv is not installed")
     def test_pyenv_set_global_keeps_the_previous_default_after_the_latest(self):
