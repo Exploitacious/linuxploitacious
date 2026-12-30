@@ -455,6 +455,7 @@ prompt hooks answer with JSON on stdout.
 | `memory-hint.sh` | UserPromptSubmit |
 | `rest-stop-notice.sh` | UserPromptSubmit. Tells a main T3 thread's agent once, at its next turn, that its armed rest stop stood down (or that `/compact` went out but the resume did not), from the record `compact-cycle.sh` leaves in `~/.claude-compact-cycle/`; T3 cannot show a line without starting a turn. Silent with no record |
 | `time-checkpoint.sh` | PostToolUse, matcher `mcp__umbrella-autotask__autotask__ticket_manage` (nudges to log time before a ticket is closed) |
+| `timer-note.sh` | PostToolUse, matcher `mcp__t3-code__schedule_task\|CronCreate` (asks the agent, never the user, what makes a one-time timer impossible now) |
 
 SessionStart has two source groups: `startup|clear`, and `resume|compact`, which
 repeats the context hooks because a compaction drops what they injected. The

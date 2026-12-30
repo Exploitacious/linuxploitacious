@@ -239,6 +239,16 @@
         ]
       },
       {
+        "matcher": "mcp__t3-code__schedule_task|CronCreate",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/timer-note.sh\" && \"$H/.claude-config/hooks/timer-note.sh\" 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": ".*",
         "hooks": [
           {
