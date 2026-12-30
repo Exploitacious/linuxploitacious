@@ -239,7 +239,7 @@
         ]
       },
       {
-        "matcher": "mcp__t3-code__schedule_task",
+        "matcher": "mcp__t3-code__schedule_task|mcp__t3-code__delete_scheduled_task",
         "hooks": [
           {
             "type": "command",
