@@ -392,10 +392,10 @@ class Stage1Tests(unittest.TestCase):
     #     the message that cancelled the question arrives as a prompt, and Stop is the backstop.
     #   time-checkpoint.sh: PostToolUse on the Autotask ticket_manage tool only; the script
     #     acts when a ticket is moved to Complete or Verification Requested with no time entry.
-    #   timer-note.sh: PostToolUse on the two tools that set a timer; the script speaks only
-    #     for a one-time timer 30 minutes or more ahead, and only to the agent.
+    #   timer-note.sh: PostToolUse on the tool that sets a timer; the script speaks only
+    #     for a one-time timer a day or more ahead, and only to the agent.
     TICKET_MANAGE = "mcp__umbrella-autotask__autotask__ticket_manage"
-    SET_TIMER = "mcp__t3-code__schedule_task|CronCreate"
+    SET_TIMER = "mcp__t3-code__schedule_task"
     LANE_HOOKS = {
         "lane-rules.sh": {("SubagentStart", ".*"), ("SessionStart", "startup|clear"),
                           ("SessionStart", "resume|compact")},

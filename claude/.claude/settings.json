@@ -239,7 +239,7 @@
         ]
       },
       {
-        "matcher": "mcp__t3-code__schedule_task|CronCreate",
+        "matcher": "mcp__t3-code__schedule_task",
         "hooks": [
           {
             "type": "command",
