@@ -1371,6 +1371,25 @@ sudo() { printf '%s\n' "$*" >> "$HOME/sudo-calls"; return 0; }
         quiet = self.shell(f'. "{bashrc}"')
         self.assertEqual((quiet.returncode, quiet.stdout, quiet.stderr), (0, "", ""))
 
+    def test_bashrc_finds_nvms_newest_node_when_no_other_node_is_there(self):
+        bashrc = ROOT / "bash/.bashrc"
+        def node(folder):
+            folder.mkdir(parents=True)
+            (folder / "node").write_text("#!/bin/sh\n")
+            (folder / "node").chmod(0o755)
+        tools = self.home / "tools"
+        tools.mkdir()
+        for name in ("sort", "tail"):
+            (tools / name).symlink_to(shutil.which(name))
+        for version in ("v24.9.0", "v24.20.0"):
+            node(self.home / f".nvm/versions/node/{version}/bin")
+        found = lambda path: subprocess.run(
+            ["/bin/bash", "--noprofile", "--norc", "-c", f'. "{bashrc}"; . "{bashrc}"; command -v node'],
+            env=self.env | {"PATH": path}, input="", text=True, capture_output=True, timeout=10).stdout.strip()
+        self.assertEqual(found(str(tools)), str(self.home / ".nvm/versions/node/v24.20.0/bin/node"))
+        node(self.home / "own")
+        self.assertEqual(found(f"{tools}:{self.home}/own"), str(self.home / "own/node"))
+
     def test_session_pickers_skip_non_tty_and_noninteractive_shells(self):
         for shell, path in (("bash", "bash/.bashrc"), ("zsh", "zsh/.zshrc")):
             text = (ROOT / path).read_text()

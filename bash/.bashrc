@@ -13,6 +13,13 @@ for _lpx_dir in "$HOME/go/bin" "$HOME/.cargo/bin" "$HOME/.local/bin"; do
   esac
 done
 unset _lpx_dir
+# nvm's own loading is below the guard too, and finds nothing when its default names a version
+# that is not installed. The newest installed node goes last, so any other node still wins.
+if [ -d "$HOME/.nvm/versions/node" ] && ! command -v node >/dev/null 2>&1; then
+  _lpx_node=$(printf '%s\n' "$HOME"/.nvm/versions/node/v*/bin | sort -V | tail -n 1)
+  [ -x "$_lpx_node/node" ] && export PATH="$PATH:$_lpx_node"
+  unset _lpx_node
+fi
 
 # If not running interactively, don't do anything
 case $- in
