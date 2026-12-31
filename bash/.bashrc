@@ -1,5 +1,19 @@
 # ~/.bashrc: executed by bash(1) for non-login shells.
 
+# User tool folders, above the interactive guard: a non-interactive bash (`ssh host cmd`, an
+# agent's shell) stops at the guard and would find neither ~/.local/bin tools (e.g. claude)
+# nor Go and Cargo ones. ~/.local/bin is added last so it comes first: native binaries win
+# over any stale pnpm/npm shims that may linger in PNPM_HOME or npm-global. Idempotent:
+# sourcing this file again (the `r` alias) adds nothing twice. Print nothing here: scp and
+# rsync over SSH run this file too.
+for _lpx_dir in "$HOME/go/bin" "$HOME/.cargo/bin" "$HOME/.local/bin"; do
+  case ":$PATH:" in
+    *":$_lpx_dir:"*) ;;
+    *) export PATH="$_lpx_dir:$PATH" ;;
+  esac
+done
+unset _lpx_dir
+
 # If not running interactively, don't do anything
 case $- in
     *i*) ;;
@@ -43,14 +57,6 @@ if [ -x /usr/bin/dircolors ]; then
 fi
 
 # --- Custom Aliases & Configuration (Merged from Zsh) ---
-
-# User configuration — put ~/.local/bin first so native binaries (e.g. claude)
-# win over any stale pnpm/npm shims that may linger in PNPM_HOME or npm-global.
-# Idempotent: re-sourcing this file (e.g., via the `r` alias) won't duplicate.
-case ":$PATH:" in
-  *":$HOME/.local/bin:"*) ;;
-  *) export PATH="$HOME/.local/bin:$PATH" ;;
-esac
 
 # Shell Aliases
 alias c="clear"

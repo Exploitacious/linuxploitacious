@@ -1351,6 +1351,26 @@ sudo() { printf '%s\n' "$*" >> "$HOME/sudo-calls"; return 0; }
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.home / ".claude/CLAUDE.md").exists())
 
+    def test_bashrc_puts_user_tools_on_path_for_a_non_interactive_shell(self):
+        # `ssh host cmd` and agent shells stop at the interactive guard: the PATH block has to
+        # sit above it. A clean environment, sourced twice: each folder once, nothing printed.
+        bashrc = ROOT / "bash/.bashrc"
+        home = str(self.home)
+        want = [f"{home}/.local/bin", f"{home}/.cargo/bin", f"{home}/go/bin", "/usr/bin", "/bin"]
+        for flags in (["-c"], ["-i", "-c"]):
+            with self.subTest(flags=flags):
+                result = subprocess.run(
+                    ["/bin/bash", "--noprofile", "--norc", *flags,
+                     f'. "{bashrc}" >/dev/null; . "{bashrc}" >/dev/null; printf "%s" "$PATH"'],
+                    env=self.env, input="", text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                got = result.stdout.split(":")
+                # An interactive shell also gets later blocks' folders (pnpm), so compare ours.
+                self.assertEqual([p for p in got if p in want], want)
+                self.assertEqual(len(got), len(set(got)), got)
+        quiet = self.shell(f'. "{bashrc}"')
+        self.assertEqual((quiet.returncode, quiet.stdout, quiet.stderr), (0, "", ""))
+
     def test_session_pickers_skip_non_tty_and_noninteractive_shells(self):
         for shell, path in (("bash", "bash/.bashrc"), ("zsh", "zsh/.zshrc")):
             text = (ROOT / path).read_text()
