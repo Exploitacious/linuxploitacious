@@ -85,7 +85,7 @@ The script uses a two-stage architecture:
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| BASE | OS updates, core packages (zsh, stow, tmux, fzf, btop, fastfetch, poppler for PDF reading, cloudflared, superfile, etc.) | ON |
+| BASE | OS updates, core packages (zsh, stow, tmux, fzf, btop, fastfetch, poppler for PDF reading, cloudflared, superfile, etc.; on Debian also ImageMagick, sqlite3, shellcheck and Go) | ON |
 | NODE | Node.js via NVM and pnpm | ON |
 | PYTHON | Python via pyenv + pip packages, plus `uv`. The newest Python becomes the pyenv default and the previous default stays on the global list behind it (at most three), so the pip tools' shims (ruff, pytest, black) never dangle | ON |
 | SHELL | Zsh, Oh My Zsh (with autosuggestions, syntax-highlighting, completions, fzf-tab), Oh My Posh, TPM | ON |

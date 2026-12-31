@@ -537,6 +537,27 @@ class Stage1Tests(unittest.TestCase):
         omarchy = (ROOT / "omarchy/omarchySetup.sh").read_text()
         self.assertIn("poppler", re.search(r"^PKGS=\((.*)\)$", omarchy, re.M)[1].split())
 
+    def test_debian_base_installs_the_tools_agents_reach_for(self):
+        line = re.search(r"local DEBIAN_PKGS=\((.*)\)", (ROOT / "shellSetup.sh").read_text())[1].split()
+        for package in ("imagemagick", "sqlite3", "shellcheck", "golang-go"):
+            with self.subTest(package=package):
+                self.assertIn(package, line)
+
+    def test_shell_setup_asks_for_a_sudo_password_only_when_it_must(self):
+        # sudo-rs: `sudo -v` can ask for a password on a box where `sudo -n true` works, which
+        # stops an unattended run. Both the bootstrap and the local path are run as written.
+        checks = [line.strip() for line in (ROOT / "shellSetup.sh").read_text().splitlines()
+                  if re.search(r"^[^#]*\bsudo -v\b", line)]
+        self.assertEqual(len(checks), 2, checks)
+        stub = 'sudo() { echo "$*" >> "$HOME/sudo-calls"; [ "$*" != "-n true" ] || return "$NEEDS_PASSWORD"; }\n'
+        for needs, want in (("0", ["-n true"]), ("1", ["-n true", "-v"])):
+            for line in checks:
+                with self.subTest(needs_password=needs, line=line):
+                    (self.home / "sudo-calls").unlink(missing_ok=True)
+                    result = self.shell(stub + line, NEEDS_PASSWORD=needs)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual((self.home / "sudo-calls").read_text().splitlines(), want)
+
     # ----- pyenv: the global list keeps the Python that holds the pip tools -----
 
     def pyenv_binary(self):

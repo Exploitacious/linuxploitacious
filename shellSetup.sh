@@ -103,7 +103,9 @@ EOF
   if [ ! -d "$REPO_DIR/.git" ]; then
     msg_info "Remote execution detected. Bootstrapping environment..."
     
-    sudo -v
+    # Ask for a password only when one is needed: sudo-rs refuses `sudo -n -v` and can
+    # prompt for `sudo -v` although `sudo -n true` already works.
+    sudo -n true 2>/dev/null || sudo -v
 
     # Validate/Install Git
     if ! command -v git &> /dev/null; then
@@ -158,7 +160,7 @@ EOF
   fi
 
   # --- LOCAL EXECUTION CONTINUES HERE ---
-  sudo -v
+  sudo -n true 2>/dev/null || sudo -v
 
   # --- AUTO-SYNC WITH UPSTREAM ---
   # Re-runs from inside an existing clone never hit the bootstrap pull above,
@@ -322,7 +324,10 @@ EOF
     # poppler-utils (pdftotext, pdftoppm) is what Claude Code's Read tool and every
     # agent PDF task call: without it a PDF read fails and the agent falls through a
     # cascade of Python PDF probes (about 100 failed calls in two weeks on three boxes).
-    local DEBIAN_PKGS=(zsh stow git curl unzip tmux fzf gnupg2 xclip ffmpeg nmap build-essential wget jq btop tree chafa poppler-utils)
+    # imagemagick, sqlite3, shellcheck and golang-go are what agents reach for while
+    # working (images, T3 and app databases, shell linting, Go tools): missing, they
+    # work around the gap instead of doing the job.
+    local DEBIAN_PKGS=(zsh stow git curl unzip tmux fzf gnupg2 xclip ffmpeg nmap build-essential wget jq btop tree chafa poppler-utils imagemagick sqlite3 shellcheck golang-go)
     if [[ "$OS_ID" == "kali" ]]; then DEBIAN_PKGS+=(kali-win-kex); fi
 
     msg_info "Installing packages: ${DEBIAN_PKGS[*]}"
