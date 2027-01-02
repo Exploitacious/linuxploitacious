@@ -292,13 +292,13 @@ class Stage1Tests(unittest.TestCase):
             "startup|clear": ["session-briefing.sh", "thread-linear.sh", "post-compact-resume.sh",
                               "handoff-check.sh", "vault-inbox-check.sh",
                               "memory-index.sh", "memory-digest.sh",
-                              "foreman-context.sh", "lane-rules.sh",
+                              "foreman-context.sh", "lane-rules.sh", "standard-search.sh",
                               "session-work-init.sh", "seatpool-notice.sh"],
             # thread-card.sh is first so the thread's mission and to-do list lead the
             # resume output; it acts on a compaction only and is silent on a resume.
             "resume|compact": ["thread-card.sh", "thread-linear.sh", "post-compact-resume.sh", "handoff-check.sh",
                                "session-briefing.sh", "memory-digest.sh",
-                               "foreman-context.sh", "lane-rules.sh",
+                               "foreman-context.sh", "lane-rules.sh", "standard-search.sh",
                                "session-work-init.sh", "seatpool-notice.sh"],
             "*": ["herdr-agent-state.sh"],
         }

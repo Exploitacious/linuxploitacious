@@ -72,6 +72,11 @@
           },
           {
             "type": "command",
+            "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/standard-search.sh\" && \"$H/.claude-config/hooks/standard-search.sh\" 2>/dev/null || true",
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/session-work-init.sh\" && \"$H/.claude-config/hooks/session-work-init.sh\" 2>/dev/null || true"
           },
           {
@@ -117,6 +122,11 @@
           {
             "type": "command",
             "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/lane-rules.sh\" && \"$H/.claude-config/hooks/lane-rules.sh\" 2>/dev/null || true",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "H=\"$HOME/COWORK\"; [ -d \"$H\" ] || H=\"$HOME/OPS\"; test -x \"$H/.claude-config/hooks/standard-search.sh\" && \"$H/.claude-config/hooks/standard-search.sh\" 2>/dev/null || true",
             "timeout": 10
           },
           {
